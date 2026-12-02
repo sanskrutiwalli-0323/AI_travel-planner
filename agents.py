@@ -2,6 +2,7 @@ import asyncio
 import json
 from typing import Any
 
+
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 from langgraph.types import interrupt
 
@@ -9,6 +10,7 @@ from config import get_llm
 from mcp_client import current_weather, forecast, list_airlines, list_airports, tavily_search
 from state import TravelState
 from datetime import date
+from currency_converter import convert_currency
 
 llm = get_llm()
 
@@ -104,8 +106,14 @@ Available agents:
 - flight_agent: use when flights, airports, airlines, routes, or airfare guidance are needed
 - hotel_agent: use when hotels, stays, neighborhoods, or accommodation are needed
 - weather_agent: use when weather, climate, season, packing, or forecast is useful
+- currency_agent: use when currency conversion is needed, especially for international trips or when the user asks about exchange rates
 - budget_agent: use when budget, affordability, cost, or price constraints are mentioned
 - itinerary_agent: almost always needed to produce the travel plan
+
+Important:
+- Select currency_agent when the user explicitly requests currency conversion.
+- Also select it when an international trip requires comparing the user's budget currency with the destination's currency.
+- Do not select it unnecessarily for ordinary domestic trips.
 
 Return only JSON with this schema:
 {{
@@ -304,17 +312,122 @@ Forecast:
 
 
 
+def currency_agent(state: TravelState):
+
+    query = state.get("user_query", "")
+    constraints = state.get("trip_constraints", {})
+
+    print("\n========== CURRENCY AGENT INPUT ==========")
+    print("User Query:", query)
+    print("Trip Constraints:", constraints)
+    print("==========================================\n")
+
+    prompt = f"""
+You are a currency identification specialist for a travel planning system.
+
+Identify whether currency conversion is required for this trip.
+
+User request:
+{query}
+
+Trip constraints:
+{constraints}
+
+Return ONLY valid JSON in this format:
+
+{{
+    "conversion_required": true,
+    "amount": 10000,
+    "from_currency": "INR",
+    "to_currency": "USD",
+    "reason": "Brief explanation"
+}}
+
+Rules:
+1. Use standard three-letter ISO currency codes.
+2. If the user provides an amount, use that amount.
+3. If a budget is provided, use it only when its amount and currency
+   can be identified confidently.
+4. For international travel, identify the likely source and
+   destination currencies from the request.
+5. Never invent an amount.
+6. If conversion is not possible or not required, return:
+   "conversion_required": false and "amount": null.
+"""
+
+    raw = _llm_text(
+        "You identify currencies and conversion requirements. Return strict JSON only.",
+        prompt,
+    )
+
+    try:
+        parsed = _json_from_llm(raw)
+
+        if not parsed.get("conversion_required"):
+            result = "Currency conversion is not required for this request."
+
+        else:
+            amount = parsed.get("amount")
+            from_currency = parsed.get("from_currency")
+            to_currency = parsed.get("to_currency")
+
+            if amount is None or not from_currency or not to_currency:
+                result = "Currency conversion could not be completed because the amount or currency codes are missing."
+
+            else:
+                conversion = convert_currency(
+                    amount,
+                    from_currency,
+                    to_currency,
+                )
+
+                result = f"""
+Currency Conversion Result:
+
+Original Amount: {conversion['original_amount']} {conversion['from_currency']}
+Exchange Rate: 1 {conversion['from_currency']} = {conversion['exchange_rate']} {conversion['to_currency']}
+Converted Amount: {conversion['converted_amount']} {conversion['to_currency']}
+Rate Date: {conversion['rate_date']}
+Source: {conversion['source']}
+
+Reason: {parsed.get('reason', '')}
+"""
+
+    except Exception as e:
+        result = f"Currency conversion failed: {str(e)}"
+
+    print("\n========== CURRENCY AGENT OUTPUT ==========")
+    print(result)
+    print("===========================================\n")
+
+    return {
+        "currency_results": result,
+        "messages": [AIMessage(content="Currency agent completed.")],
+        "llm_calls": state.get("llm_calls", 0) + 1,
+    }
+
+
+
+
+
 def budget_agent(state: TravelState):
 
     print("\n========== BUDGET AGENT INPUT ==========")
     print("Trip Constraints:")
     print(state.get("trip_constraints"))
+
     print("\nFlight Results:")
     print(state.get("flight_results"))
+
     print("\nHotel Results:")
     print(state.get("hotel_results"))
+
     print("\nWeather Results:")
     print(state.get("weather_results"))
+
+    print("\nCurrency Results:")
+    print(state.get("currency_results"))
+
     print("=========================================\n")
 
     prompt = f"""
@@ -335,11 +448,24 @@ Hotel results:
 Weather results:
 {state.get('weather_results', '')}
 
+Currency conversion results:
+{state.get('currency_results', '')}
+
+Instructions:
+1. Analyze the estimated travel expenses.
+2. Consider the currency conversion results when available.
+3. Clearly distinguish the user's original budget currency
+   from the destination currency.
+4. Do not treat converted amounts as actual expenses.
+5. Do not invent exchange rates or prices.
+6. If currency conversion is unavailable, mention that.
+
 Return a concise budget assessment with:
-1. estimated cost categories
-2. risk areas
-3. money-saving suggestions
-4. whether the plan seems feasible
+1. Estimated cost categories.
+2. Currency considerations.
+3. Risk areas.
+4. Money-saving suggestions.
+5. Whether the plan seems feasible.
 """
 
     result = _llm_text(
@@ -356,6 +482,7 @@ Return a concise budget assessment with:
         "messages": [AIMessage(content="Budget agent completed.")],
         "llm_calls": state.get("llm_calls", 0) + 1,
     }
+
 
 
 

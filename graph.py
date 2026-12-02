@@ -4,6 +4,7 @@ from langgraph.graph import END, START, StateGraph
 
 from agents import (
     budget_agent,
+    currency_agent,
     final_response_agent,
     flight_agent,
     hotel_agent,
@@ -19,6 +20,7 @@ AGENT_ORDER = [
     "flight_agent",
     "hotel_agent",
     "weather_agent",
+    "currency_agent",
     "budget_agent",
     "itinerary_agent",
 ]
@@ -27,6 +29,7 @@ ROUTE_MAP = {
     "flight_agent": "flight_agent",
     "hotel_agent": "hotel_agent",
     "weather_agent": "weather_agent",
+    "currency_agent": "currency_agent",
     "budget_agent": "budget_agent",
     "itinerary_agent": "itinerary_agent",
 }
@@ -66,6 +69,7 @@ def build_graph():
     graph.add_node("flight_agent", flight_agent)
     graph.add_node("hotel_agent", hotel_agent)
     graph.add_node("weather_agent", weather_agent)
+    graph.add_node("currency_agent", currency_agent)
     graph.add_node("budget_agent", budget_agent)
     graph.add_node("itinerary_agent", itinerary_agent)
     graph.add_node("human_approval", human_approval_agent)
@@ -76,6 +80,7 @@ def build_graph():
     graph.add_conditional_edges("flight_agent", route_after_agent("flight_agent"), ROUTE_MAP)
     graph.add_conditional_edges("hotel_agent", route_after_agent("hotel_agent"), ROUTE_MAP)
     graph.add_conditional_edges("weather_agent", route_after_agent("weather_agent"), ROUTE_MAP)
+    graph.add_conditional_edges("currency_agent", route_after_agent("currency_agent"), ROUTE_MAP)
     graph.add_conditional_edges("budget_agent", route_after_agent("budget_agent"), ROUTE_MAP)
     graph.add_edge("itinerary_agent", "human_approval")
     graph.add_edge("human_approval", "final_response")

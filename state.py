@@ -14,6 +14,7 @@ class TravelState(TypedDict, total=False):
     flight_results: str
     hotel_results: str
     weather_results: str
+    currency_results: str
     budget_results: str
     itinerary: str
 
