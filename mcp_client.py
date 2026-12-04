@@ -61,6 +61,14 @@ async def get_tools():
         try:
             _tools_cache = await client.get_tools()
 
+            # Print all available MCP tools
+            print("\n========== AVAILABLE MCP TOOLS ==========")
+
+            for tool in _tools_cache:
+                print(tool.name)
+
+            print("=========================================")
+
         except Exception as e:
             print("\n========== FULL ERROR ==========")
             print(type(e))
