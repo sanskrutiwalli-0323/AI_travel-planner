@@ -87,12 +87,15 @@ def build_graph():
     graph.add_edge("final_response", END)
 
     if DATABASE_URL:
-        conn = psycopg.connect(DATABASE_URL)
-        checkpointer = PostgresSaver(conn)
-        checkpointer.setup()
-        return graph.compile(checkpointer=checkpointer)
+     conn = psycopg.connect(
+        DATABASE_URL,
+        autocommit=True
+    )
 
-    return graph.compile()
+    checkpointer = PostgresSaver(conn)
+    checkpointer.setup()
+
+    return graph.compile(checkpointer=checkpointer)
 
 
 app = build_graph()
