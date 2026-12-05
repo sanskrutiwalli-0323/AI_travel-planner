@@ -36,8 +36,8 @@ ROUTE_MAP = {
 
 
 def _selected_agents(state: TravelState) -> list[str]:
-    selected = state.get("selected_agents") or []
-    return [agent for agent in AGENT_ORDER if agent in selected]  
+    selected = state.get("selected_agents")
+    return [agent for agent in AGENT_ORDER if agent in selected]
 
 
 def route_from_supervisor(state: TravelState) -> str:
@@ -86,12 +86,21 @@ def build_graph():
     graph.add_edge("human_approval", "final_response")
     graph.add_edge("final_response", END)
 
+     # PostgreSQL checkpointer
     if DATABASE_URL:
-     conn = psycopg.connect(DATABASE_URL, autocommit=True)
-    checkpointer = PostgresSaver(conn)
-    checkpointer.setup()
-    return graph.compile(checkpointer=checkpointer)
+        conn = psycopg.connect(
+            DATABASE_URL,
+            autocommit=True,
+        )
 
+        checkpointer = PostgresSaver(conn)
+        checkpointer.setup()
+
+        return graph.compile(checkpointer=checkpointer)
+
+    # Compile without database if DATABASE_URL is not configured
+    return graph.compile()
+  
 
 
 

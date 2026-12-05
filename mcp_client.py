@@ -23,6 +23,7 @@ client = MultiServerMCPClient(
             "transport": "streamable_http",
             "url": f"https://mcp.tavily.com/mcp/?tavilyApiKey={TAVILY_API_KEY}",
         },
+
         "aviationstack": {
             "transport": "stdio",
             "command": sys.executable,
@@ -33,10 +34,11 @@ client = MultiServerMCPClient(
                 "run",
             ],
             "env": {
-                **MCP_ENV,
+                **os.environ,
                 "AVIATION_STACK_API_KEY": AVIATION_STACK_API_KEY,
             },
         },
+
         "weather": {
             "transport": "stdio",
             "command": sys.executable,
@@ -44,7 +46,7 @@ client = MultiServerMCPClient(
                 os.path.join(BASE_DIR, "weather_mcp_server.py"),
             ],
             "env": {
-                **MCP_ENV,
+                **os.environ,
                 "OPENWEATHER_API_KEY": OPENWEATHER_API_KEY,
             },
         },
@@ -62,9 +64,12 @@ async def get_tools():
         try:
             _tools_cache = await client.get_tools()
 
+            # Print all available MCP tools
             print("\n========== AVAILABLE MCP TOOLS ==========")
+
             for tool in _tools_cache:
                 print(tool.name)
+
             print("=========================================")
 
         except Exception as e:
@@ -98,12 +103,14 @@ async def call_tool(tool_name: str, args: dict = None):
     return await tool.ainvoke(args or {})
 
 
-# Tavily MCP
+# ------------------------
+# Tavily MCP Tools
+# ------------------------
+
 async def tavily_search(query: str):
     return await call_tool("tavily_search", {"query": query})
 
 
-# AviationStack MCP
 async def list_airports(search: str = "", limit: int = 10):
     return await call_tool(
         "list_airports",
@@ -118,7 +125,6 @@ async def list_airlines(search: str = "", limit: int = 10):
     )
 
 
-# Weather MCP
 async def current_weather(city: str):
     return await call_tool("get_current_weather", {"city": city})
 
