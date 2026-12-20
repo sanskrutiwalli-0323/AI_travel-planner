@@ -1,7 +1,7 @@
 import asyncio
 import json
 from typing import Any
-
+import re
 
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 from langgraph.types import interrupt
@@ -256,6 +256,10 @@ def hotel_agent(state: TravelState):
         "Provide hotel names, locations, estimated nightly prices, "
         "and official booking links when available. "
         "Do not invent hotel prices or availability."
+        "Return the results in a Markdown table with exactly "
+        "three columns: Hotel Name, Price, and Booking Link. "
+        "Keep the original hotel names, prices, and URLs from search results. "
+        "Do not add explanations or extra text."
     )
 
     print("\n========== HOTEL AGENT INPUT ==========")
