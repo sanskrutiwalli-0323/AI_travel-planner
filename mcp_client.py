@@ -34,7 +34,7 @@ client = MultiServerMCPClient(
                 "run",
             ],
             "env": {
-                **os.environ,
+                **MCP_ENV,
                 "AVIATION_STACK_API_KEY": AVIATION_STACK_API_KEY,
             },
         },
@@ -46,7 +46,7 @@ client = MultiServerMCPClient(
                 os.path.join(BASE_DIR, "weather_mcp_server.py"),
             ],
             "env": {
-                **os.environ,
+                **MCP_ENV,
                 "OPENWEATHER_API_KEY": OPENWEATHER_API_KEY,
             },
         },
