@@ -190,8 +190,8 @@ def flight_agent(state: TravelState):
     print("Constraints:", constraints)
     print("========================================\n")
 
-    airports = asyncio.run(list_airports(search=destination, limit=10))
-    airlines = asyncio.run(list_airlines(search="", limit=10))
+    airports = asyncio.run(list_airports(search=destination, limit=5))
+    airlines = asyncio.run(list_airlines(search="", limit=5))
 
     print("\n========== AIRPORT MCP DATA ==========")
     print(airports)
@@ -211,10 +211,10 @@ Trip constraints:
 {constraints}
 
 Airport MCP data:
-{str(airports)[:3000]}
+{str(airports)[:1500]}
 
 Airline MCP data:
-{str(airlines)[:3000]}
+{str(airlines)[:1000]}
 
 Include likely departure/arrival airports, relevant airlines,
 estimated duration, fare range, peak season warning,
@@ -269,7 +269,7 @@ def hotel_agent(state: TravelState):
     print("=========================================\n")
 
     return {
-        "hotel_results": str(result),
+        "hotel_results": str(result)[:4000],
         "messages": [AIMessage(content="Hotel agent completed.")],
     }
 
@@ -295,10 +295,10 @@ def weather_agent(state: TravelState):
 
     result = f"""
 Current weather:
-{weather_data}
+{str(weather_data)[:1000]}
 
 Forecast:
-{forecast_data}
+{str(forecast_data)[:1500]}
 """
 
     print("\n========== WEATHER AGENT OUTPUT ==========")
@@ -440,16 +440,16 @@ Constraints:
 {state.get('trip_constraints', {})}
 
 Flight results:
-{state.get('flight_results', '')}
+{str(state.get('flight_results', ''))[:1500]}
 
 Hotel results:
-{state.get('hotel_results', '')}
+{str(state.get('hotel_results', ''))[:2000]}
 
 Weather results:
-{state.get('weather_results', '')}
+{str(state.get('weather_results', ''))[:1000]}
 
 Currency conversion results:
-{state.get('currency_results', '')}
+{str(state.get('currency_results', ''))[:500]}
 
 Instructions:
 1. Analyze the estimated travel expenses.
@@ -502,10 +502,10 @@ def itinerary_agent(state: TravelState):
     print("Budget Results:", state.get("budget_results"))
     print("===========================================\n")
 
-    flight_results = str(state.get("flight_results", ""))[:3000]
-    hotel_results = str(state.get("hotel_results", ""))[:3000]
-    weather_results = str(state.get("weather_results", ""))[:1500]
-    budget_results = str(state.get("budget_results", ""))[:2000]
+    flight_results = str(state.get("flight_results", ""))[:1500]
+    hotel_results = str(state.get("hotel_results", ""))[:2000]
+    weather_results = str(state.get("weather_results", ""))[:1000]
+    budget_results = str(state.get("budget_results", ""))[:1000]
 
     prompt = f"""
 Create a clear, practical draft travel itinerary.
